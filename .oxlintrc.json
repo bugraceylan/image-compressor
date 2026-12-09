@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2020": true
+  },
+  "ignorePatterns": ["dist"],
+  "rules": {
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": ["error", { "allowConstantExport": true }],
+    "react/rules-of-hooks": "error",
+    "react/set-state-in-effect": "off",
+    "react/static-components": "off",
+    "typescript/no-explicit-any": "error"
+  }
+}

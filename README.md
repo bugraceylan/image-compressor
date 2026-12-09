@@ -20,7 +20,7 @@ Live: https://bugraceylan.github.io/image-compressor/
 
 ## Development
 
-Requires Node.js 20+.
+Requires Node.js 20.19+ or 22.12+.
 
 ```bash
 npm install
