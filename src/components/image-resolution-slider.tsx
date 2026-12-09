@@ -1,13 +1,20 @@
 import { formatPercent, useT } from "@/lib/i18n";
+import { getScaledResolution } from "@/lib/image-compression";
+import type { SourceResolution } from "../types/image-compressor";
 
 const ImageResolutionSlider = ({
   value,
   onResolutionChange,
+  sourceResolution = null,
 }: {
   value: number;
   onResolutionChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  sourceResolution?: SourceResolution | null;
 }) => {
   const t = useT();
+  const target = sourceResolution
+    ? getScaledResolution(sourceResolution, value)
+    : null;
 
   return (
     <div className="animate-fadeIn animate-delay-150 w-full">
@@ -16,6 +23,14 @@ const ImageResolutionSlider = ({
         {value === 100 && (
           <span className="text-muted-foreground ml-1">
             {t("resolution.original")}
+          </span>
+        )}
+        {sourceResolution && target && (
+          <span className="text-muted-foreground ml-2 inline-block text-sm font-normal tabular-nums">
+            {target.width === sourceResolution.width &&
+            target.height === sourceResolution.height
+              ? `${sourceResolution.width}×${sourceResolution.height}`
+              : `${sourceResolution.width}×${sourceResolution.height} → ${target.width}×${target.height}`}
           </span>
         )}
       </label>

@@ -20,7 +20,9 @@ export interface PdfResult {
 const inflate = async (bytes: Uint8Array) =>
   new Uint8Array(
     await new Response(
-      new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"))
+      new Blob([bytes as BlobPart])
+        .stream()
+        .pipeThrough(new DecompressionStream("deflate"))
     ).arrayBuffer()
   );
 
@@ -220,7 +222,7 @@ export const compressPdfFile = async (
       // Photos: quality and resolution settings apply. PDF viewers ignore EXIF
       // orientation, so the browser must not apply it either.
       const image = new File(
-        [resetJpegOrientation(stream.contents)],
+        [resetJpegOrientation(stream.contents) as BlobPart],
         "image.jpg",
         {
           type: "image/jpeg",

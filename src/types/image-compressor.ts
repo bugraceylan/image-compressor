@@ -1,3 +1,9 @@
+export interface SourceResolution {
+  width: number;
+  height: number;
+  kind: "image" | "video";
+}
+
 export interface CompressedImage {
   fileName: string;
   originalImageSize: number;

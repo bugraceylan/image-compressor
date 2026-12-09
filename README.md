@@ -13,14 +13,14 @@ Live: https://bugraceylan.github.io/image-compressor/
 - At 100% resolution, output is never larger than needed: it falls back to the original file, or, when removing metadata from a JPEG, to a losslessly cleaned copy of it
 - Word, Excel and PowerPoint: pictures inside the document are compressed with the same settings (PNG becomes JPG, links are updated) and a smaller document is returned; all other content stays byte-identical
 - PDF (typically exported from Office): photos are recompressed with the quality and resolution settings; screenshots, charts and logos are only re-encoded at full resolution so their text stays sharp; text, vector graphics and fonts are untouched
-- Videos: re-encoded with the browser's own (usually hardware-accelerated) encoders via WebCodecs into MP4, H.264 with AAC where available, using the same quality and resolution settings; removing metadata drops tags such as title and location. At 100% resolution a larger result falls back to the original, or when removing metadata to a copy remuxed without tags. Videos the browser cannot decode or encode are reported and left unchanged. Every setting change re-encodes the batch, which can take a while for long videos
+- Videos: re-encoded with the browser's own (usually hardware-accelerated) encoders via WebCodecs into MP4, H.264 with AAC where available, using the same quality and resolution settings; removing metadata drops tags such as title and location. At 100% resolution a larger result falls back to the original, or when removing metadata to a copy remuxed without tags. Videos the browser cannot decode or encode are reported and left unchanged. Auto-compress is on by default and can be toggled off in the header to adjust settings before running compression manually
 - Documents are only replaced when the result is smaller (or when metadata was removed); password-protected files are reported as unreadable and digitally signed files are left unchanged
 - Drag and drop anywhere on the page, up to 1000 files per batch, single-file or ZIP download, total size summary
 - English and Turkish interface (follows the browser language, switchable in the header)
 
 ## Development
 
-Requires Node.js 20+.
+Requires Node.js 20.19+ or 22.12+.
 
 ```bash
 npm install

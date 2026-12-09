@@ -1,7 +1,13 @@
+import { AutoCompressToggle } from "./auto-compress-toggle";
 import { LanguageToggle } from "./language-toggle";
 import { ThemeToggle } from "./mode-toggle";
 
-const Header = () => {
+interface HeaderProps {
+  autoCompress: boolean;
+  onToggleAutoCompress: () => void;
+}
+
+const Header = ({ autoCompress, onToggleAutoCompress }: HeaderProps) => {
   return (
     <header className="bg-background text-foreground border-border sticky top-0 z-50 w-full border-b">
       <div className="container mx-auto flex h-14 items-center px-4">
@@ -30,6 +36,10 @@ const Header = () => {
             </a>
           </div>
           <div className="flex items-center gap-2">
+            <AutoCompressToggle
+              enabled={autoCompress}
+              onToggle={onToggleAutoCompress}
+            />
             <LanguageToggle />
             <ThemeToggle />
           </div>

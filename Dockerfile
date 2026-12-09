@@ -1,5 +1,5 @@
 # Build the static bundle; dist/ is not committed.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 # Manifests first so the dependency layer is cached when only sources change.
 COPY package.json package-lock.json ./

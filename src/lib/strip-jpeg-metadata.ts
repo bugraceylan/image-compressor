@@ -75,9 +75,9 @@ const orientationSegment = (orientation: number) =>
   ]);
 
 /** Returns the JPEG without metadata, or null if it cannot be parsed safely. */
-export const stripJpegMetadata = (b: Uint8Array): Blob | null => {
+export const stripJpegMetadata = (b: Uint8Array<ArrayBuffer>): Blob | null => {
   if (b[0] !== 0xff || b[1] !== 0xd8) return null;
-  const parts: Uint8Array[] = [b.subarray(0, 2)];
+  const parts: Uint8Array<ArrayBuffer>[] = [b.subarray(0, 2)];
   let exifAt = 1;
   let orientation = 1;
   let i = 2;

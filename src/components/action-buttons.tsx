@@ -8,6 +8,7 @@ interface ActionButtonsProps {
   onReset: () => void;
   hasCompressedImages: boolean;
   hasFileList: boolean;
+  hasPendingCompression?: boolean;
 }
 
 const ActionButtons = ({
@@ -15,20 +16,27 @@ const ActionButtons = ({
   onReset,
   hasCompressedImages,
   hasFileList,
+  hasPendingCompression = false,
 }: ActionButtonsProps) => {
   const t = useT();
 
-  if (!hasCompressedImages || !hasFileList) {
+  if (!hasFileList || (!hasCompressedImages && !hasPendingCompression)) {
     return null;
   }
 
   return (
     <div className="animate-fadeInFast mt-4 flex justify-end gap-x-4">
-      <Button variant="default" onClick={() => downloadZip(zipFile)}>
-        <Download />
-        {t("actions.downloadAll")}
-      </Button>
-      <Button variant="destructive" onClick={onReset}>
+      {hasCompressedImages && (
+        <Button
+          type="button"
+          variant="default"
+          onClick={() => downloadZip(zipFile)}
+        >
+          <Download />
+          {t("actions.downloadAll")}
+        </Button>
+      )}
+      <Button type="button" variant="destructive" onClick={onReset}>
         <RefreshCcw />
         {t("actions.reset")}
       </Button>

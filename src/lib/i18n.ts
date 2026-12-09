@@ -6,6 +6,14 @@ const en = {
   "theme.dark": "Dark",
   "theme.system": "System",
   "language.toggle": "Change language",
+  "autoCompress.toggle": "Auto-compress",
+  "autoCompress.onHint": "Auto-compress is on (click to switch to manual)",
+  "autoCompress.offHint": "Auto-compress is off (click to enable)",
+  "manual.compress": "Compress",
+  "manual.recompress": "Recompress",
+  "manual.ready": "{count} files ready to compress",
+  "manual.readyOne": "1 file ready to compress",
+  "manual.settingsChanged": "Settings changed — ready to recompress",
   "intro.title": "Free & Open Source Image, Video and Document Compressor",
   "intro.subtitle":
     "Shrink images, videos and the pictures inside Word, Excel, PowerPoint and PDF files instantly and securely, right on your device. No uploads, no limits, no APIs. Works offline and keeps your files private.",
@@ -36,6 +44,10 @@ const en = {
   "results.emptyTitle": "No Compressed Files",
   "results.emptyText":
     "Upload images, videos or Word, Excel, PowerPoint and PDF files to see your results here.",
+  "results.pendingTitle": "{count} Files Ready",
+  "results.pendingTitleOne": "1 File Ready",
+  "results.pendingText":
+    "Adjust your settings above and click Compress to start.",
   "results.download": "Download {name}",
   "document.images": "{done} of {total} images compressed",
   "document.noImages": "No compressible images found",
@@ -62,6 +74,7 @@ const en = {
   "toast.zipFailed": "Failed to download ZIP.",
   "toast.imageDone": "File downloaded successfully!",
   "toast.imageFailed": "Failed to download file.",
+  "toast.compressFailed": "Failed to compress files.",
 };
 
 type Key = keyof typeof en;
@@ -72,6 +85,15 @@ const tr: Record<Key, string> = {
   "theme.dark": "Koyu",
   "theme.system": "Sistem",
   "language.toggle": "Dili değiştir",
+  "autoCompress.toggle": "Otomatik sıkıştırma",
+  "autoCompress.onHint":
+    "Otomatik sıkıştırma açık (elle başlatmaya geçmek için tıklayın)",
+  "autoCompress.offHint": "Otomatik sıkıştırma kapalı (açmak için tıklayın)",
+  "manual.compress": "Sıkıştır",
+  "manual.recompress": "Yeniden sıkıştır",
+  "manual.ready": "{count} dosya sıkıştırılmaya hazır",
+  "manual.readyOne": "1 dosya sıkıştırılmaya hazır",
+  "manual.settingsChanged": "Ayarlar değişti — yeniden sıkıştırmaya hazır",
   "intro.title": "Ücretsiz ve Açık Kaynak Görsel, Video ve Belge Sıkıştırıcı",
   "intro.subtitle":
     "Görselleri, videoları ve Word, Excel, PowerPoint, PDF dosyalarındaki resimleri anında ve güvenle, doğrudan cihazınızda küçültün. Yükleme yok, sınır yok, API yok. Çevrimdışı çalışır ve dosyalarınızı gizli tutar.",
@@ -102,6 +124,10 @@ const tr: Record<Key, string> = {
   "results.emptyTitle": "Sıkıştırılmış Dosya Yok",
   "results.emptyText":
     "Sonuçları burada görmek için görsel, video ya da Word, Excel, PowerPoint veya PDF dosyası yükleyin.",
+  "results.pendingTitle": "{count} Dosya Hazır",
+  "results.pendingTitleOne": "1 Dosya Hazır",
+  "results.pendingText":
+    "Yukarıdaki ayarları yapın ve başlamak için Sıkıştır'a tıklayın.",
   "results.download": "{name} dosyasını indir",
   "document.images": "{total} görselden {done} tanesi sıkıştırıldı",
   "document.noImages": "Sıkıştırılabilir görsel bulunamadı",
@@ -127,6 +153,7 @@ const tr: Record<Key, string> = {
   "toast.zipFailed": "ZIP indirilemedi.",
   "toast.imageDone": "Dosya başarıyla indirildi!",
   "toast.imageFailed": "Dosya indirilemedi.",
+  "toast.compressFailed": "Dosyalar sıkıştırılamadı.",
 };
 
 export type Lang = "en" | "tr";
