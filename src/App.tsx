@@ -28,6 +28,7 @@ function App() {
     compressProgress,
     autoCompress,
     hasPendingCompression,
+    sourceResolution,
     handleImageUpload,
     onImageQualityChange,
     onResolutionChange,
@@ -68,6 +69,7 @@ function App() {
           <ImageResolutionSlider
             value={scale}
             onResolutionChange={onResolutionChange}
+            sourceResolution={sourceResolution}
           />
           <RemoveMetadataToggle
             checked={stripMetadata}

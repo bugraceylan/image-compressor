@@ -1,9 +1,12 @@
 import { filterValidFiles } from "@/lib/file-validation";
 import { t } from "@/lib/i18n";
-import { processImages } from "@/lib/image-compression";
+import { processImages, readFileResolution } from "@/lib/image-compression";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { CompressedImage } from "../types/image-compressor";
+import type {
+  CompressedImage,
+  SourceResolution,
+} from "../types/image-compressor";
 
 const AUTO_COMPRESS_STORAGE_KEY = "auto-compress";
 
@@ -42,6 +45,8 @@ export const useImageCompression = () => {
   const [compressProgress, setCompressProgress] = useState<number>(0);
   const [autoCompress, setAutoCompress] = useState<boolean>(readAutoCompress);
   const [runParams, setRunParams] = useState<CompressionParams | null>(null);
+  const [sourceResolution, setSourceResolution] =
+    useState<SourceResolution | null>(null);
 
   const controllerRef = useRef<AbortController | null>(null);
   const completedParamsRef = useRef<CompressionParams | null>(null);
@@ -56,6 +61,7 @@ export const useImageCompression = () => {
     setCompressedImages([]);
     setZipFile(null);
     setCompressProgress(0);
+    setSourceResolution(null);
   }, []);
 
   const runCompression = useCallback((params: CompressionParams) => {
@@ -181,6 +187,21 @@ export const useImageCompression = () => {
   };
 
   useEffect(() => {
+    const filesArr = Array.from(filelist);
+    if (filesArr.length !== 1) {
+      setSourceResolution(null);
+      return;
+    }
+    let cancelled = false;
+    readFileResolution(filesArr[0]).then((resolution) => {
+      if (!cancelled) setSourceResolution(resolution);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [filelist]);
+
+  useEffect(() => {
     if (!autoCompress || filelist.length === 0) return;
     const current: CompressionParams = {
       filelist,
@@ -223,6 +244,7 @@ export const useImageCompression = () => {
     compressProgress,
     autoCompress,
     hasPendingCompression,
+    sourceResolution,
     handleImageUpload,
     onImageQualityChange,
     onResolutionChange,

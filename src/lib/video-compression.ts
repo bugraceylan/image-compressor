@@ -30,6 +30,30 @@ const extensionOf = (file: File) => {
 // H.264 and most hardware encoders require even dimensions.
 const even = (value: number) => Math.max(2, Math.round(value / 2) * 2);
 
+export const scaleVideoDimension = (value: number, scale: number) =>
+  scale < 100 ? even((value * scale) / 100) : value;
+
+export const readVideoResolution = async (
+  file: File
+): Promise<{ width: number; height: number } | null> => {
+  try {
+    const { ALL_FORMATS, BlobSource, Input } = await import("mediabunny");
+    const input = new Input({
+      source: new BlobSource(file),
+      formats: ALL_FORMATS,
+    });
+    try {
+      const track = await input.getPrimaryVideoTrack();
+      if (!track || !track.displayWidth || !track.displayHeight) return null;
+      return { width: track.displayWidth, height: track.displayHeight };
+    } finally {
+      input.dispose();
+    }
+  } catch {
+    return null;
+  }
+};
+
 const runConversion = async (
   conversion: ConversionType,
   onProgress: (fraction: number) => void,
@@ -95,8 +119,10 @@ const convertVideo = async (
 
     const width = track.displayWidth;
     const height = track.displayHeight;
-    const outputWidth = scale < 100 ? even((width * scale) / 100) : undefined;
-    const outputHeight = scale < 100 ? even((height * scale) / 100) : undefined;
+    const outputWidth =
+      scale < 100 ? scaleVideoDimension(width, scale) : undefined;
+    const outputHeight =
+      scale < 100 ? scaleVideoDimension(height, scale) : undefined;
 
     // MP4 with H.264 and AAC plays everywhere (Windows, macOS, iOS, Office, messaging
     // apps); the other codecs are only used where the browser cannot encode those.

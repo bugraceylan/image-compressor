@@ -1,10 +1,54 @@
 import Compressor from "compressorjs";
 import JSZip from "jszip";
-import type { CompressedImage } from "../types/image-compressor";
+import type {
+  CompressedImage,
+  SourceResolution,
+} from "../types/image-compressor";
 import { compressOfficeFile, isOfficeFile } from "./office-compression";
 import { compressPdfFile, isPdfFile } from "./pdf-compression";
 import { stripJpegMetadata } from "./strip-jpeg-metadata";
-import { compressVideoFile, isVideoFile } from "./video-compression";
+import {
+  compressVideoFile,
+  isVideoFile,
+  readVideoResolution,
+  scaleVideoDimension,
+} from "./video-compression";
+
+export const scaleImageDimension = (value: number, scale: number) =>
+  scale < 100 ? Math.max(1, Math.round((value * scale) / 100)) : value;
+
+export const getScaledResolution = (
+  source: SourceResolution,
+  scale: number
+) => {
+  const scaleFn =
+    source.kind === "video" ? scaleVideoDimension : scaleImageDimension;
+  return {
+    width: scaleFn(source.width, scale),
+    height: scaleFn(source.height, scale),
+  };
+};
+
+export const readFileResolution = async (
+  file: File
+): Promise<SourceResolution | null> => {
+  if (isOfficeFile(file) || isPdfFile(file)) {
+    return null;
+  }
+  if (isVideoFile(file)) {
+    const size = await readVideoResolution(file);
+    return size ? { ...size, kind: "video" } : null;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const { width, height } = bitmap;
+    bitmap.close();
+    if (!width || !height) return null;
+    return { width, height, kind: "image" };
+  } catch {
+    return null;
+  }
+};
 
 export const compressImage = async (
   file: File,
@@ -23,8 +67,8 @@ export const compressImage = async (
   let maxHeight: number | undefined;
   if (scale < 100) {
     const bitmap = await createImageBitmap(file);
-    maxWidth = Math.max(1, Math.round((bitmap.width * scale) / 100));
-    maxHeight = Math.max(1, Math.round((bitmap.height * scale) / 100));
+    maxWidth = scaleImageDimension(bitmap.width, scale);
+    maxHeight = scaleImageDimension(bitmap.height, scale);
     bitmap.close();
   }
 
