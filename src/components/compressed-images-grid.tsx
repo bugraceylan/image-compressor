@@ -8,10 +8,12 @@ import ImagePreviewCard from "./image-preview-card";
 
 interface CompressedImagesGridProps {
   compressedImages: CompressedImage[];
+  pendingFileCount?: number;
 }
 
 const CompressedImagesGrid = ({
   compressedImages,
+  pendingFileCount = 0,
 }: CompressedImagesGridProps) => {
   const t = useT();
 
@@ -20,9 +22,17 @@ const CompressedImagesGrid = ({
       <div className="text-muted-foreground animate-fadeIn flex flex-col items-center justify-center py-6 text-center md:py-10">
         <Inbox className="size-14" strokeWidth={1.5} />
         <h3 className="mb-1 text-base font-medium">
-          {t("results.emptyTitle")}
+          {pendingFileCount > 0
+            ? pendingFileCount === 1
+              ? t("results.pendingTitleOne")
+              : t("results.pendingTitle", { count: pendingFileCount })
+            : t("results.emptyTitle")}
         </h3>
-        <p className="max-w-xs text-sm">{t("results.emptyText")}</p>
+        <p className="max-w-xs text-sm">
+          {pendingFileCount > 0
+            ? t("results.pendingText")
+            : t("results.emptyText")}
+        </p>
       </div>
     );
   }
