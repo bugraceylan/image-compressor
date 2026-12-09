@@ -157,6 +157,19 @@ export const optimizeImage = async (
   };
 };
 
+// JSZip encodes DOS timestamps via getUTC*(), while unzip tools interpret DOS timestamps as local time. Copy the browser's local clock fields into UTC so extracted files and folders match the user's timezone.
+const zipLocalDate = (date: Date) =>
+  new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+      date.getSeconds()
+    )
+  );
+
 export const processImages = async (
   files: File[],
   quality: number,
@@ -278,6 +291,10 @@ export const processImages = async (
     }
     throw error;
   }
+
+  zip.forEach((_, entry) => {
+    entry.date = zipLocalDate(entry.date);
+  });
 
   const zipBlob = await zip.generateAsync({ type: "blob" });
 
