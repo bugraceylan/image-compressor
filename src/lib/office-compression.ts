@@ -17,9 +17,7 @@ export const isOfficeFile = (file: File) =>
 
 const MEDIA_IMAGE = /^(word|xl|ppt)\/media\/[^/]+\.(png|jpe?g)$/i;
 
-export type ImageOptimizer = (
-  image: File
-) => Promise<{ blob: Blob; type: string }>;
+export type ImageOptimizer = (image: File) => Promise<Blob>;
 
 export interface OfficeResult {
   blob: Blob;
@@ -27,19 +25,6 @@ export interface OfficeResult {
   imagesCompressed: number;
   note?: "signed" | "unreadable";
 }
-
-// Part a relationship points to: word/_rels/document.xml.rels + "media/a.png" -> "word/media/a.png"
-const resolveTarget = (relsPath: string, target: string) => {
-  const base = target.startsWith("/")
-    ? ""
-    : relsPath.replace(/_rels\/[^/]+$/, "");
-  const segments: string[] = [];
-  for (const part of (base + target).split("/")) {
-    if (part === "..") segments.pop();
-    else if (part && part !== ".") segments.push(part);
-  }
-  return segments.join("/");
-};
 
 // Core properties hold title, subject, author, last modified by, revision and dates:
 // all of them go, leaving an empty root element.
@@ -81,8 +66,6 @@ export const compressOfficeFile = async (
     return { blob: file, imagesTotal, imagesCompressed: 0, note: "signed" };
   }
 
-  const taken = new Set(paths.map((path) => path.toLowerCase()));
-  const renamed = new Map<string, string>();
   let imagesCompressed = 0;
 
   for (const path of media) {
@@ -92,26 +75,15 @@ export const compressOfficeFile = async (
     // rotated pixels into the document's unrotated frame.
     const bytes = isPng ? original : resetJpegOrientation(original);
     const name = path.slice(path.lastIndexOf("/") + 1);
-    const result = await optimize(
+    const compressed = await optimize(
       new File([bytes as BlobPart], name, {
         type: isPng ? "image/png" : "image/jpeg",
       })
     );
     // Inside a document only a smaller picture is worth the change.
-    if (result.blob.size >= original.length) continue;
+    if (compressed.size >= original.length) continue;
 
-    let target = path;
-    if (isPng && result.type === "image/jpeg") {
-      const stem = path.slice(0, -".png".length);
-      target = `${stem}.jpeg`;
-      for (let n = 1; taken.has(target.toLowerCase()); n++) {
-        target = `${stem}-${n}.jpeg`;
-      }
-      taken.add(target.toLowerCase());
-      renamed.set(path, target);
-      zip.remove(path);
-    }
-    zip.file(target, result.blob);
+    zip.file(path, compressed);
     imagesCompressed++;
   }
 
@@ -135,43 +107,6 @@ export const compressOfficeFile = async (
 
   if (imagesCompressed === 0 && !metadataRemoved)
     return { blob: file, imagesTotal, imagesCompressed };
-
-  if (renamed.size > 0) {
-    // Point every relationship (document, headers, drawings, slides) at the new name.
-    for (const relsPath of paths.filter((path) => path.endsWith(".rels"))) {
-      const xml = await zip.file(relsPath)!.async("string");
-      const updated = xml.replace(
-        /(\sTarget=)(["'])(.*?)\2/g,
-        (match, attr: string, quote: string, target: string) => {
-          const next = renamed.get(resolveTarget(relsPath, target));
-          if (!next) return match;
-          const newName = next.slice(next.lastIndexOf("/") + 1);
-          return `${attr}${quote}${target.replace(/[^/]+$/, newName)}${quote}`;
-        }
-      );
-      if (updated !== xml) zip.file(relsPath, updated);
-    }
-
-    // Register the .jpeg extension (and move any per-part override).
-    const typesFile = zip.file("[Content_Types].xml");
-    if (typesFile) {
-      let types = await typesFile.async("string");
-      types = types.replace(/<Override\b[^>]*\/>/g, (override) => {
-        const part = override.match(/PartName=(["'])\/?(.*?)\1/)?.[2];
-        const next = part && renamed.get(part);
-        return next
-          ? `<Override PartName="/${next}" ContentType="image/jpeg"/>`
-          : override;
-      });
-      if (!/<Default\b[^>]*Extension=(["'])jpeg\1/i.test(types)) {
-        types = types.replace(
-          "</Types>",
-          '<Default Extension="jpeg" ContentType="image/jpeg"/></Types>'
-        );
-      }
-      zip.file("[Content_Types].xml", types);
-    }
-  }
 
   // JSZip stores entries uncompressed unless told otherwise.
   const blob = await zip.generateAsync({

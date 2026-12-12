@@ -4,8 +4,10 @@ import type {
   CompressedImage,
   SourceResolution,
 } from "../types/image-compressor";
+import { getFileRelativePath } from "./file-validation";
 import { compressOfficeFile, isOfficeFile } from "./office-compression";
 import { compressPdfFile, isPdfFile } from "./pdf-compression";
+import { compressPng, scaleImageDimension } from "./png-compression";
 import { stripJpegMetadata } from "./strip-jpeg-metadata";
 import {
   compressVideoFile,
@@ -14,8 +16,7 @@ import {
   scaleVideoDimension,
 } from "./video-compression";
 
-export const scaleImageDimension = (value: number, scale: number) =>
-  scale < 100 ? Math.max(1, Math.round((value * scale) / 100)) : value;
+export { scaleImageDimension };
 
 export const getScaledResolution = (
   source: SourceResolution,
@@ -56,11 +57,6 @@ export const compressImage = async (
   scale: number,
   stripMetadata: boolean
 ): Promise<string> => {
-  // Browsers encode PNG losslessly and ignore quality, so PNG is re-encoded as JPEG:
-  // it shrinks and opens everywhere (Office, Outlook). compressorjs paints
-  // transparent areas white for JPEG output.
-  const isPng = file.type === "image/png";
-
   // Scale applies to the displayed (EXIF-oriented) size: createImageBitmap reports it,
   // and compressorjs interprets maxWidth/maxHeight in the same orientation.
   let maxWidth: number | undefined;
@@ -81,7 +77,7 @@ export const compressImage = async (
       width: undefined,
       height: undefined,
       quality: quality / 100,
-      mimeType: isPng ? "image/jpeg" : "auto",
+      mimeType: "auto",
       convertSize: Infinity,
       convertTypes: [],
       // Canvas re-encoding drops all metadata; retainExif copies EXIF back (JPEG only).
@@ -125,6 +121,15 @@ export const optimizeImage = async (
   scale: number,
   stripMetadata: boolean
 ): Promise<{ dataUrl: string; size: number; type: string }> => {
+  if (file.type.toLowerCase() === "image/png") {
+    const blob = await compressPng(file, quality, scale, stripMetadata);
+    return {
+      dataUrl: await readAsDataUrl(blob),
+      size: blob.size,
+      type: "image/png",
+    };
+  }
+
   const compressedImg = await compressImage(
     file,
     quality,
@@ -135,7 +140,7 @@ export const optimizeImage = async (
 
   // Re-encoding can make a file larger (e.g. an already-lossy image). At 100% resolution
   // fall back to the original, or when removing metadata to a losslessly cleaned JPEG
-  // (PNG/WebP can only be cleaned by re-encoding). Resizing always keeps the re-encode.
+  // (WebP can only be cleaned by re-encoding). Resizing always keeps the re-encode.
   let fallback: Blob | null = null;
   if (scale === 100 && !stripMetadata) {
     fallback = file;
@@ -182,13 +187,10 @@ export const processImages = async (
   const zip = new JSZip();
   const img = zip.folder("compressed_images");
 
-  const optimizeToBlob = async (image: File) => {
+  const optimizeToBlob = async (image: File): Promise<Blob> => {
     signal?.throwIfAborted();
     const result = await optimizeImage(image, quality, scale, stripMetadata);
-    return {
-      blob: await (await fetch(result.dataUrl)).blob(),
-      type: result.type,
-    };
+    return (await fetch(result.dataUrl)).blob();
   };
 
   let done = 0;
@@ -205,6 +207,10 @@ export const processImages = async (
       const originalExt = dotIndex !== -1 ? file.name.slice(dotIndex) : "";
       const rateOf = (size: number) =>
         (((size - file.size) / file.size) * 100).toFixed(2);
+      const relativePath = getFileRelativePath(file).replace(/\\/g, "/");
+      const dirPath = relativePath.includes("/")
+        ? relativePath.slice(0, relativePath.lastIndexOf("/") + 1)
+        : "";
 
       if (isVideoFile(file)) {
         const video = await compressVideoFile(
@@ -235,14 +241,15 @@ export const processImages = async (
           outputWidth: video.outputWidth,
           outputHeight: video.outputHeight,
         });
-        if (video.note !== "unsupported") img?.file(fileName, video.blob);
+        if (video.note !== "unsupported")
+          img?.file(dirPath + fileName, video.blob);
       } else if (isOfficeFile(file) || isPdfFile(file)) {
         const doc = isPdfFile(file)
           ? await compressPdfFile(
               file,
               quality,
               stripMetadata,
-              async (image) => (await optimizeToBlob(image)).blob,
+              optimizeToBlob,
               signal
             )
           : await compressOfficeFile(file, stripMetadata, optimizeToBlob);
@@ -259,10 +266,9 @@ export const processImages = async (
           imagesCompressed: doc.imagesCompressed,
           note: doc.note,
         });
-        if (doc.note !== "unreadable") img?.file(fileName, doc.blob);
+        if (doc.note !== "unreadable") img?.file(dirPath + fileName, doc.blob);
       } else {
         const result = await optimizeImage(file, quality, scale, stripMetadata);
-        // PNG is re-encoded as JPEG, so the extension must follow the actual output type.
         const outputExt =
           result.type === file.type
             ? originalExt
@@ -279,7 +285,7 @@ export const processImages = async (
         });
 
         const blob = await (await fetch(result.dataUrl)).blob();
-        img?.file(`${baseName}-compressed${outputExt}`, blob);
+        img?.file(`${dirPath}${baseName}-compressed${outputExt}`, blob);
       }
 
       done++;

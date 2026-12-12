@@ -9,6 +9,13 @@ import type {
 } from "../types/image-compressor";
 
 const AUTO_COMPRESS_STORAGE_KEY = "auto-compress";
+const QUALITY_STORAGE_KEY = "compression-quality";
+const SCALE_STORAGE_KEY = "compression-scale";
+const STRIP_METADATA_STORAGE_KEY = "strip-metadata";
+
+const DEFAULT_QUALITY = 60;
+const DEFAULT_SCALE = 100;
+const DEFAULT_STRIP_METADATA = true;
 
 interface CompressionParams {
   filelist: FileList | File[];
@@ -17,11 +24,47 @@ interface CompressionParams {
   stripMetadata: boolean;
 }
 
-const readAutoCompress = (): boolean => {
+const readStoredNumber = (
+  key: string,
+  fallback: number,
+  min: number,
+  max: number,
+  step: number
+): number => {
   try {
-    return localStorage.getItem(AUTO_COMPRESS_STORAGE_KEY) !== "false";
+    const raw = localStorage.getItem(key);
+    if (raw === null || raw.trim() === "") return fallback;
+    const parsed = Number(raw);
+    if (
+      Number.isInteger(parsed) &&
+      parsed >= min &&
+      parsed <= max &&
+      (parsed - min) % step === 0
+    ) {
+      return parsed;
+    }
+    return fallback;
   } catch {
-    return true;
+    return fallback;
+  }
+};
+
+const readStoredBoolean = (key: string, fallback: boolean): boolean => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+    return fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeStoredSetting = (key: string, value: number | boolean): void => {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // Storage blocked: the choice lasts until reload.
   }
 };
 
@@ -38,12 +81,20 @@ export const useImageCompression = () => {
   );
   const [zipFile, setZipFile] = useState<Blob | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [value, setValue] = useState<number>(60);
-  const [scale, setScale] = useState<number>(100);
-  const [stripMetadata, setStripMetadata] = useState<boolean>(true);
+  const [value, setValue] = useState<number>(() =>
+    readStoredNumber(QUALITY_STORAGE_KEY, DEFAULT_QUALITY, 0, 100, 20)
+  );
+  const [scale, setScale] = useState<number>(() =>
+    readStoredNumber(SCALE_STORAGE_KEY, DEFAULT_SCALE, 10, 100, 10)
+  );
+  const [stripMetadata, setStripMetadata] = useState<boolean>(() =>
+    readStoredBoolean(STRIP_METADATA_STORAGE_KEY, DEFAULT_STRIP_METADATA)
+  );
   const [filelist, setFilelist] = useState<FileList | File[]>([]);
   const [compressProgress, setCompressProgress] = useState<number>(0);
-  const [autoCompress, setAutoCompress] = useState<boolean>(readAutoCompress);
+  const [autoCompress, setAutoCompress] = useState<boolean>(() =>
+    readStoredBoolean(AUTO_COMPRESS_STORAGE_KEY, true)
+  );
   const [runParams, setRunParams] = useState<CompressionParams | null>(null);
   const [sourceResolution, setSourceResolution] =
     useState<SourceResolution | null>(null);
@@ -133,17 +184,23 @@ export const useImageCompression = () => {
   );
 
   const onImageQualityChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setValue(parseInt(event.target.value, 10));
+    const next = parseInt(event.target.value, 10);
+    writeStoredSetting(QUALITY_STORAGE_KEY, next);
+    setValue(next);
   };
 
   const onResolutionChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setScale(parseInt(event.target.value, 10));
+    const next = parseInt(event.target.value, 10);
+    writeStoredSetting(SCALE_STORAGE_KEY, next);
+    setScale(next);
   };
 
   const onStripMetadataChange = (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
-    setStripMetadata(event.target.checked);
+    const next = event.target.checked;
+    writeStoredSetting(STRIP_METADATA_STORAGE_KEY, next);
+    setStripMetadata(next);
   };
 
   // Video results hold object URLs; free them once a newer result replaces them.
@@ -158,20 +215,19 @@ export const useImageCompression = () => {
 
   const resetCompression = () => {
     clearBatch();
-    setValue(60);
-    setScale(100);
-    setStripMetadata(true);
+    setValue(DEFAULT_QUALITY);
+    setScale(DEFAULT_SCALE);
+    setStripMetadata(DEFAULT_STRIP_METADATA);
+    writeStoredSetting(QUALITY_STORAGE_KEY, DEFAULT_QUALITY);
+    writeStoredSetting(SCALE_STORAGE_KEY, DEFAULT_SCALE);
+    writeStoredSetting(STRIP_METADATA_STORAGE_KEY, DEFAULT_STRIP_METADATA);
     setFilelist([]);
   };
 
   const toggleAutoCompress = () => {
     const next = !autoCompress;
     autoCompressRef.current = next;
-    try {
-      localStorage.setItem(AUTO_COMPRESS_STORAGE_KEY, String(next));
-    } catch {
-      // Storage blocked: the choice lasts until reload.
-    }
+    writeStoredSetting(AUTO_COMPRESS_STORAGE_KEY, next);
     if (!next && controllerRef.current) {
       controllerRef.current.abort();
       controllerRef.current = null;
