@@ -1,6 +1,7 @@
 import { filterValidFiles } from "@/lib/file-validation";
 import { processImages } from "@/lib/image-compression";
-import { useCallback, useEffect, useState } from "react";
+import { isVideoFile } from "@/lib/video-compression";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CompressedImage } from "../types/image-compressor";
 
 export const useImageCompression = () => {
@@ -14,6 +15,13 @@ export const useImageCompression = () => {
   const [stripMetadata, setStripMetadata] = useState<boolean>(true);
   const [filelist, setFilelist] = useState<FileList | File[]>([]);
   const [compressProgress, setCompressProgress] = useState<number>(0);
+  // Re-encoding videos is slow, so a batch with videos waits for the Start button
+  // instead of compressing as soon as it is added or a setting changes.
+  const [started, setStarted] = useState<boolean>(false);
+  const needsStart = useMemo(
+    () => Array.from(filelist as FileList | File[]).some(isVideoFile),
+    [filelist]
+  );
 
   // Stable identity: DropZone subscribes window drop listeners with it.
   const handleImageUpload = useCallback((files: FileList | File[]) => {
@@ -23,21 +31,27 @@ export const useImageCompression = () => {
     }
     setCompressedImages([]);
     setCompressProgress(0);
+    setStarted(false);
     setFilelist(validFiles);
   }, []);
 
+  const startCompression = () => setStarted(true);
+
   const onImageQualityChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(parseInt(event.target.value, 10));
+    setStarted(false);
   };
 
   const onResolutionChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setScale(parseInt(event.target.value, 10));
+    setStarted(false);
   };
 
   const onStripMetadataChange = (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     setStripMetadata(event.target.checked);
+    setStarted(false);
   };
 
   // Video results hold object URLs; free them once a newer result replaces them.
@@ -56,12 +70,19 @@ export const useImageCompression = () => {
     setStripMetadata(true);
     setCompressProgress(0);
     setCompressedImages([]);
+    setStarted(false);
     setFilelist([]);
   };
 
   useEffect(() => {
     const filesArr = Array.from(filelist as FileList | File[]);
     if (filesArr.length === 0) {
+      return;
+    }
+    // Results made with the previous settings would no longer match them.
+    if (needsStart && !started) {
+      setCompressedImages([]);
+      setCompressProgress(0);
       return;
     }
 
@@ -98,7 +119,7 @@ export const useImageCompression = () => {
       controller.abort();
       setLoading(false);
     };
-  }, [value, scale, stripMetadata, filelist]);
+  }, [value, scale, stripMetadata, filelist, needsStart, started]);
 
   return {
     compressedImages,
@@ -109,7 +130,9 @@ export const useImageCompression = () => {
     stripMetadata,
     filelist,
     compressProgress,
+    awaitingStart: needsStart && !started && filelist.length > 0,
     handleImageUpload,
+    startCompression,
     onImageQualityChange,
     onResolutionChange,
     onStripMetadataChange,

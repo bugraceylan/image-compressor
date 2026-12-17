@@ -33,6 +33,11 @@ const en = {
   "dropzone.upload": "Upload files",
   "actions.downloadAll": "Download All (ZIP)",
   "actions.reset": "Reset",
+  "start.ready": "{count} files ready, including videos",
+  "start.readyOne": "1 video ready",
+  "start.hint":
+    "Videos take a while to compress. Check the quality, resolution and metadata settings above, then start.",
+  "start.button": "Start compression",
   "results.emptyTitle": "No Compressed Files",
   "results.emptyText":
     "Upload images, videos or Word, Excel, PowerPoint and PDF files to see your results here.",
@@ -99,6 +104,11 @@ const tr: Record<Key, string> = {
   "dropzone.upload": "Dosya yükle",
   "actions.downloadAll": "Tümünü İndir (ZIP)",
   "actions.reset": "Sıfırla",
+  "start.ready": "Videolar dahil {count} dosya hazır",
+  "start.readyOne": "1 video hazır",
+  "start.hint":
+    "Videoların sıkıştırılması zaman alır. Yukarıdaki kalite, çözünürlük ve meta veri ayarlarını kontrol edip başlatın.",
+  "start.button": "Sıkıştırmayı başlat",
   "results.emptyTitle": "Sıkıştırılmış Dosya Yok",
   "results.emptyText":
     "Sonuçları burada görmek için görsel, video ya da Word, Excel, PowerPoint veya PDF dosyası yükleyin.",

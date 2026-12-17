@@ -9,6 +9,7 @@ import ImageResolutionSlider from "./components/image-resolution-slider";
 import Intro from "./components/intro";
 import LoadingSpinner from "./components/loading-spinner";
 import RemoveMetadataToggle from "./components/remove-metadata-toggle";
+import StartPanel from "./components/start-panel";
 import { ThemeProvider } from "./components/theme-provider";
 import { Toaster } from "./components/ui/sonner";
 import { useImageCompression } from "./hooks/useImageCompression";
@@ -23,7 +24,9 @@ function App() {
     stripMetadata,
     filelist,
     compressProgress,
+    awaitingStart,
     handleImageUpload,
+    startCompression,
     onImageQualityChange,
     onResolutionChange,
     onStripMetadataChange,
@@ -77,7 +80,13 @@ function App() {
               hasCompressedImages={compressedImages.length > 0}
               hasFileList={filelist.length > 0}
             />
-            {loading ? (
+            {awaitingStart ? (
+              <StartPanel
+                fileCount={filelist.length}
+                onStart={startCompression}
+                onReset={resetCompression}
+              />
+            ) : loading ? (
               <div className="flex flex-col items-center justify-center py-8">
                 <LoadingSpinner compressProgress={compressProgress} />
               </div>
