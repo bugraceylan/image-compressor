@@ -1,7 +1,8 @@
 import { filterValidFiles } from "@/lib/file-validation";
 import { processImages, readFileResolution } from "@/lib/image-compression";
-import { isVideoFile } from "@/lib/video-compression";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { t } from "@/lib/i18n";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import type {
   CompressedImage,
   SourceResolution,
@@ -11,6 +12,7 @@ import type {
 const QUALITY_KEY = "compression-quality";
 const SCALE_KEY = "compression-scale";
 const STRIP_METADATA_KEY = "strip-metadata";
+const AUTO_COMPRESS_KEY = "auto-compress";
 const DEFAULT_QUALITY = 60;
 const DEFAULT_SCALE = 100;
 const DEFAULT_STRIP_METADATA = true;
@@ -74,13 +76,22 @@ export const useImageCompression = () => {
     useState<SourceResolution | null>(null);
   const [filelist, setFilelist] = useState<FileList | File[]>([]);
   const [compressProgress, setCompressProgress] = useState<number>(0);
-  // Re-encoding videos is slow, so a batch with videos waits for the Start button
-  // instead of compressing as soon as it is added or a setting changes.
-  const [started, setStarted] = useState<boolean>(false);
-  const needsStart = useMemo(
-    () => Array.from(filelist as FileList | File[]).some(isVideoFile),
-    [filelist]
+  // With auto-compress off (header toggle, adapted from
+  // bugraceylan/image-compressor#6), files and setting changes wait for the
+  // Compress button, so settings can be chosen first for slow batches such as videos.
+  const [autoCompress, setAutoCompress] = useState<boolean>(() =>
+    readStoredBoolean(AUTO_COMPRESS_KEY, true)
   );
+  // A manual run for the current files and settings was requested.
+  const [started, setStarted] = useState<boolean>(false);
+  // Files and settings of the results on screen, so turning auto-compress back on
+  // does not redo a batch that is already up to date.
+  const completedRef = useRef<{
+    filelist: FileList | File[];
+    value: number;
+    scale: number;
+    stripMetadata: boolean;
+  } | null>(null);
 
   // Stable identity: DropZone subscribes window drop listeners with it.
   const handleImageUpload = useCallback((files: FileList | File[]) => {
@@ -95,6 +106,14 @@ export const useImageCompression = () => {
   }, []);
 
   const startCompression = () => setStarted(true);
+
+  const toggleAutoCompress = () => {
+    setAutoCompress((on) => {
+      writeStored(AUTO_COMPRESS_KEY, !on);
+      return !on;
+    });
+    setStarted(false);
+  };
 
   useEffect(() => {
     writeStored(QUALITY_KEY, value);
@@ -150,7 +169,19 @@ export const useImageCompression = () => {
     setCompressProgress(0);
     setCompressedImages([]);
     setStarted(false);
+    completedRef.current = null;
     setFilelist([]);
+  };
+
+  const isUpToDate = () => {
+    const done = completedRef.current;
+    return (
+      done !== null &&
+      done.filelist === filelist &&
+      done.value === value &&
+      done.scale === scale &&
+      done.stripMetadata === stripMetadata
+    );
   };
 
   useEffect(() => {
@@ -158,12 +189,10 @@ export const useImageCompression = () => {
     if (filesArr.length === 0) {
       return;
     }
-    // Results made with the previous settings would no longer match them.
-    if (needsStart && !started) {
-      setCompressedImages([]);
-      setCompressProgress(0);
-      return;
-    }
+    // Manual mode keeps the previous results on screen until Compress is clicked.
+    if (!autoCompress && !started) return;
+    if (isUpToDate()) return;
+    const params = { filelist, value, scale, stripMetadata };
 
     // Each slider move or upload aborts the previous run, so a stale batch
     // neither keeps burning CPU nor overwrites the newer result.
@@ -184,11 +213,14 @@ export const useImageCompression = () => {
     )
       .then(({ compressedImages, zipFile }) => {
         if (signal.aborted) return;
+        completedRef.current = params;
         setCompressedImages(compressedImages);
         setZipFile(zipFile);
       })
       .catch((error) => {
-        if (!signal.aborted) console.error("Error processing images:", error);
+        if (signal.aborted) return;
+        console.error("Error processing images:", error);
+        toast.error(t("toast.compressFailed"));
       })
       .finally(() => {
         if (!signal.aborted) setLoading(false);
@@ -198,7 +230,9 @@ export const useImageCompression = () => {
       controller.abort();
       setLoading(false);
     };
-  }, [value, scale, stripMetadata, filelist, needsStart, started]);
+    // isUpToDate only reads the values listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, scale, stripMetadata, filelist, autoCompress, started]);
 
   return {
     compressedImages,
@@ -210,7 +244,11 @@ export const useImageCompression = () => {
     filelist,
     compressProgress,
     sourceResolution,
-    awaitingStart: needsStart && !started && filelist.length > 0,
+    autoCompress,
+    // Files or setting changes are waiting for the Compress button.
+    hasPendingCompression:
+      !autoCompress && !started && filelist.length > 0 && !isUpToDate(),
+    toggleAutoCompress,
     handleImageUpload,
     startCompression,
     onImageQualityChange,
