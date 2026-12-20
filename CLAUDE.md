@@ -29,7 +29,8 @@ in the same release:
 4. In-app texts in `src/lib/i18n.ts` (English and Turkish): intro, drop zone,
    empty state, invalid-file toast.
 5. The GitHub repository About section (description, website, topics). It is not
-   in the repository and cannot be edited from Claude Code sessions: give the user
+   in the repository and cannot be edited from Claude Code sessions (`gh api` repository
+   settings writes return 403): give the user
    the updated text below and ask them to paste it (repo page → gear icon next to
    About). Keep the text below in sync with what the About section should say.
 

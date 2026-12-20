@@ -18,6 +18,10 @@ Live: https://bugraceylan.github.io/image-compressor/
 - Drag and drop anywhere on the page, up to 1000 files per batch, single-file or ZIP download, total size summary
 - English and Turkish interface (follows the browser language, switchable in the header)
 
+## Browser support
+
+Images and documents work in any current browser. Video compression needs WebCodecs (current Chrome, Edge, Safari or Firefox); which codecs can be encoded depends on the browser and the device, so the output may use VP9, AV1 or Opus where H.264 or AAC are unavailable.
+
 ## Development
 
 Requires Node.js 20+.
@@ -55,7 +59,7 @@ React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, compressorjs, JSZip, @canto
 
 ## Credits
 
-Based on [abue-ammar/image-compressor](https://github.com/abue-ammar/image-compressor) (MIT).
+Based on [abue-ammar/image-compressor](https://github.com/abue-ammar/image-compressor) (MIT), credited with a link in the app's footer.
 
 ## License
 
