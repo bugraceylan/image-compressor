@@ -93,7 +93,9 @@ export const compressOfficeFile = async (
     const bytes = isPng ? original : resetJpegOrientation(original);
     const name = path.slice(path.lastIndexOf("/") + 1);
     const result = await optimize(
-      new File([bytes], name, { type: isPng ? "image/png" : "image/jpeg" })
+      new File([bytes as BlobPart], name, {
+        type: isPng ? "image/png" : "image/jpeg",
+      })
     );
     // Inside a document only a smaller picture is worth the change.
     if (result.blob.size >= original.length) continue;

@@ -1,9 +1,7 @@
 import { formatPercent, useT } from "@/lib/i18n";
 
 type QualityKey =
-  | "quality.recommended"
-  | "quality.moderate"
-  | "quality.notRecommended";
+  "quality.recommended" | "quality.moderate" | "quality.notRecommended";
 
 const ImageQualitySlider = ({
   value,

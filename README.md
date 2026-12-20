@@ -58,7 +58,7 @@ docker run -d -p 8080:8080 ghcr.io/bugraceylan/image-compressor:latest
 
 ## Stack
 
-React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui, compressorjs, JSZip, @cantoo/pdf-lib (loaded only when a PDF is added), Mediabunny (loaded only when a video is added).
+React 19, TypeScript 6, Vite 8, Tailwind CSS 4, shadcn/ui, compressorjs, JSZip, @cantoo/pdf-lib (loaded only when a PDF is added), Mediabunny (loaded only when a video is added).
 
 ## Credits
 
