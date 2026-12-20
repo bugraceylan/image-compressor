@@ -58,6 +58,7 @@ const en = {
   "progress.done": "Compression complete",
   "progress.running": "Compressing... {value}",
   "footer.version": "Version {version}, view source on GitHub",
+  "footer.basedOn": "Based on {link} (MIT)",
   "toast.invalidFile":
     "Invalid file! Please upload only JPG, PNG, WEBP images, MP4, MOV, WEBM videos or DOCX, XLSX, PPTX, PDF files.",
   "toast.tooManyFiles":
@@ -128,6 +129,7 @@ const tr: Record<Key, string> = {
   "progress.done": "Sıkıştırma tamamlandı",
   "progress.running": "Sıkıştırılıyor... {value}",
   "footer.version": "Sürüm {version}, kaynak kodu GitHub'da görüntüle",
+  "footer.basedOn": "{link} projesine dayanır (MIT)",
   "toast.invalidFile":
     "Geçersiz dosya! Lütfen yalnızca JPG, PNG, WEBP görselleri, MP4, MOV, WEBM videoları ya da DOCX, XLSX, PPTX, PDF dosyaları yükleyin.",
   "toast.tooManyFiles":
