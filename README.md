@@ -7,15 +7,16 @@ Live: https://bugraceylan.github.io/image-compressor/
 ## Features
 
 - Input: JPG, PNG and WebP images, MP4, MOV, M4V, WebM and MKV videos, Word, Excel and PowerPoint files (DOCX, XLSX, PPTX) and PDF
-- Adjustable quality; PNG is re-encoded as JPG (transparent areas become white) so results open in Office and Outlook, JPG and WebP keep their format
-- Optional resolution scaling from 10% to 100% of the original dimensions
+- Adjustable quality; opaque PNG (photos, screenshots) is re-encoded as JPG so results are small and open in Office and Outlook, PNG with transparency stays PNG with a reduced color palette so transparent areas are kept, JPG and WebP keep their format
+- Optional resolution scaling from 10% to 100% of the original dimensions; for a single image or video the slider shows the resulting size (e.g. 1920×1080 → 960×540)
 - Removes metadata by default: EXIF (GPS location, camera model, date taken) from images, document properties (author, last modified by, title, company, manager) from Word, Excel and PowerPoint files and document properties (author, title, creating app, XMP) from PDFs; EXIF can be kept for JPEG. PDF/A and PDF/UA files keep their conformance claims in XMP, so they stay valid; Office custom properties (e.g. sensitivity labels) are kept
 - At 100% resolution, output is never larger than needed: it falls back to the original file, or, when removing metadata from a JPEG, to a losslessly cleaned copy of it
 - Word, Excel and PowerPoint: pictures inside the document are compressed with the same settings (PNG becomes JPG, links are updated) and a smaller document is returned; all other content stays byte-identical
 - PDF (typically exported from Office): photos are recompressed with the quality and resolution settings; screenshots, charts and logos are only re-encoded at full resolution so their text stays sharp; text, vector graphics and fonts are untouched
 - Videos: re-encoded with the browser's own (usually hardware-accelerated) encoders via WebCodecs into MP4, H.264 with AAC where available, using the same quality and resolution settings; removing metadata drops tags such as title and location. At 100% resolution a larger result falls back to the original, or when removing metadata to a copy remuxed without tags. Videos the browser cannot decode or encode are reported and left unchanged. Because re-encoding takes a while, a batch with videos does not start on its own: an orange Start button appears so the settings can be checked first, and it appears again after a setting changes
 - Documents are only replaced when the result is smaller (or when metadata was removed); password-protected files are reported as unreadable and digitally signed files are left unchanged
-- Drag and drop anywhere on the page, up to 1000 files per batch, single-file or ZIP download, total size summary
+- Drag and drop files or whole folders anywhere on the page, or choose a folder; up to 1000 files per batch, single-file or ZIP download (folders are kept inside the ZIP, with local file times), total size summary
+- Quality, resolution and metadata settings are remembered in the browser
 - English and Turkish interface (follows the browser language, switchable in the header)
 
 ## Browser support
@@ -24,13 +25,14 @@ Images and documents work in any current browser. Video compression needs WebCod
 
 ## Development
 
-Requires Node.js 20+.
+Requires Node.js 20+ (22.18+ for `npm test`, which runs the TypeScript tests directly).
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # production build in dist/
 npm run lint
+npm test         # unit tests (node --test)
 ```
 
 ## Deployment

@@ -1,10 +1,89 @@
 import Compressor from "compressorjs";
 import JSZip from "jszip";
-import type { CompressedImage } from "../types/image-compressor";
+import type {
+  CompressedImage,
+  SourceResolution,
+} from "../types/image-compressor";
+import { getFileRelativePath } from "./file-validation";
 import { compressOfficeFile, isOfficeFile } from "./office-compression";
 import { compressPdfFile, isPdfFile } from "./pdf-compression";
+import { compressPng, scaleImageDimension } from "./png-compression";
 import { stripJpegMetadata } from "./strip-jpeg-metadata";
-import { compressVideoFile, isVideoFile } from "./video-compression";
+import {
+  compressVideoFile,
+  isVideoFile,
+  readVideoResolution,
+  scaleVideoDimension,
+} from "./video-compression";
+
+// Output size for the resolution slider preview, matching what compression produces.
+export const getScaledResolution = (
+  source: SourceResolution,
+  scale: number
+) => {
+  const scaleOf =
+    source.kind === "video" ? scaleVideoDimension : scaleImageDimension;
+  return {
+    width: scaleOf(source.width, scale),
+    height: scaleOf(source.height, scale),
+  };
+};
+
+export const readFileResolution = async (
+  file: File
+): Promise<SourceResolution | null> => {
+  if (isOfficeFile(file) || isPdfFile(file)) return null;
+  if (isVideoFile(file)) {
+    const size = await readVideoResolution(file);
+    return size ? { ...size, kind: "video" } : null;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const { width, height } = bitmap;
+    bitmap.close();
+    return width && height ? { width, height, kind: "image" } : null;
+  } catch {
+    return null;
+  }
+};
+
+// Only PNGs that actually use transparency stay PNG; opaque ones (photos,
+// screenshots) are much smaller as JPEG.
+const hasTransparency = async (file: File) => {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return false;
+    ctx.drawImage(bitmap, 0, 0);
+    const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    canvas.width = 0;
+    canvas.height = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] < 255) return true;
+    }
+    return false;
+  } finally {
+    bitmap.close();
+  }
+};
+
+// JSZip writes DOS timestamps from the UTC clock fields, while unzip tools read them
+// as local time; copying the local fields into UTC makes extracted files show the
+// user's own time. Adapted from bugraceylan/image-compressor#6.
+const zipLocalDate = (date: Date) =>
+  new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      date.getHours(),
+      date.getMinutes(),
+      date.getSeconds()
+    )
+  );
 
 export const compressImage = async (
   file: File,
@@ -12,9 +91,9 @@ export const compressImage = async (
   scale: number,
   stripMetadata: boolean
 ): Promise<string> => {
-  // Browsers encode PNG losslessly and ignore quality, so PNG is re-encoded as JPEG:
-  // it shrinks and opens everywhere (Office, Outlook). compressorjs paints
-  // transparent areas white for JPEG output.
+  // Browsers encode PNG losslessly and ignore quality, so opaque PNG is re-encoded as
+  // JPEG: it shrinks and opens everywhere (Office, Outlook). Transparent PNG never
+  // gets here (see optimizeImage).
   const isPng = file.type === "image/png";
 
   // Scale applies to the displayed (EXIF-oriented) size: createImageBitmap reports it,
@@ -23,8 +102,8 @@ export const compressImage = async (
   let maxHeight: number | undefined;
   if (scale < 100) {
     const bitmap = await createImageBitmap(file);
-    maxWidth = Math.max(1, Math.round((bitmap.width * scale) / 100));
-    maxHeight = Math.max(1, Math.round((bitmap.height * scale) / 100));
+    maxWidth = scaleImageDimension(bitmap.width, scale);
+    maxHeight = scaleImageDimension(bitmap.height, scale);
     bitmap.close();
   }
 
@@ -81,6 +160,15 @@ export const optimizeImage = async (
   scale: number,
   stripMetadata: boolean
 ): Promise<{ dataUrl: string; size: number; type: string }> => {
+  if (file.type === "image/png" && (await hasTransparency(file))) {
+    const blob = await compressPng(file, quality, scale, stripMetadata);
+    return {
+      dataUrl: await readAsDataUrl(blob),
+      size: blob.size,
+      type: "image/png",
+    };
+  }
+
   const compressedImg = await compressImage(
     file,
     quality,
@@ -148,6 +236,11 @@ export const processImages = async (
       const originalExt = dotIndex !== -1 ? file.name.slice(dotIndex) : "";
       const rateOf = (size: number) =>
         (((size - file.size) / file.size) * 100).toFixed(2);
+      // Files from a dropped or picked folder keep their folders inside the ZIP.
+      const relativePath = getFileRelativePath(file);
+      const dirPath = relativePath.includes("/")
+        ? relativePath.slice(0, relativePath.lastIndexOf("/") + 1)
+        : "";
 
       if (isVideoFile(file)) {
         const video = await compressVideoFile(
@@ -178,7 +271,8 @@ export const processImages = async (
           outputWidth: video.outputWidth,
           outputHeight: video.outputHeight,
         });
-        if (video.note !== "unsupported") img?.file(fileName, video.blob);
+        if (video.note !== "unsupported")
+          img?.file(dirPath + fileName, video.blob);
       } else if (isOfficeFile(file) || isPdfFile(file)) {
         const doc = isPdfFile(file)
           ? await compressPdfFile(
@@ -202,7 +296,7 @@ export const processImages = async (
           imagesCompressed: doc.imagesCompressed,
           note: doc.note,
         });
-        if (doc.note !== "unreadable") img?.file(fileName, doc.blob);
+        if (doc.note !== "unreadable") img?.file(dirPath + fileName, doc.blob);
       } else {
         const result = await optimizeImage(file, quality, scale, stripMetadata);
         // PNG is re-encoded as JPEG, so the extension must follow the actual output type.
@@ -222,7 +316,7 @@ export const processImages = async (
         });
 
         const blob = await (await fetch(result.dataUrl)).blob();
-        img?.file(`${baseName}-compressed${outputExt}`, blob);
+        img?.file(`${dirPath}${baseName}-compressed${outputExt}`, blob);
       }
 
       done++;
@@ -235,6 +329,9 @@ export const processImages = async (
     throw error;
   }
 
+  zip.forEach((_, entry) => {
+    entry.date = zipLocalDate(entry.date);
+  });
   const zipBlob = await zip.generateAsync({ type: "blob" });
 
   return {

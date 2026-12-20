@@ -28,8 +28,14 @@ const en = {
   "metadata.hint":
     "Strips EXIF data such as GPS location, camera model and date taken, document properties such as author, title and company from Office and PDF files, and tags such as title and location from videos. If unchecked, EXIF is kept for JPEG files only.",
   "dropzone.idle":
-    "Drag & drop images, videos, Office or PDF files anywhere or click here to browse",
-  "dropzone.active": "Drop your files here",
+    "Drag & drop images, videos, Office, PDF files or folders anywhere, or click here to browse",
+  "dropzone.active": "Drop your files or folders here",
+  "dropzone.chooseFolder": "Choose folder",
+  "dropzone.uploadFolder": "Upload folder",
+  "dropzone.confirmFolderOne":
+    "1 supported file was found in this folder. Add it?",
+  "dropzone.confirmFolder":
+    "{count} supported files were found in this folder. Add them?",
   "dropzone.upload": "Upload files",
   "actions.downloadAll": "Download All (ZIP)",
   "actions.reset": "Reset",
@@ -100,8 +106,14 @@ const tr: Record<Key, string> = {
   "metadata.hint":
     "GPS konumu, kamera modeli ve çekim tarihi gibi EXIF verilerini Office ile PDF dosyalarındaki yazar, başlık, şirket gibi belge özelliklerini ve videolardaki başlık, konum gibi etiketleri siler. İşaret kaldırılırsa EXIF yalnızca JPEG dosyalarında korunur.",
   "dropzone.idle":
-    "Görselleri, videoları, Office veya PDF dosyalarını herhangi bir yere sürükleyip bırakın ya da seçmek için buraya tıklayın",
-  "dropzone.active": "Dosyaları buraya bırakın",
+    "Görselleri, videoları, Office, PDF dosyalarını veya klasörleri herhangi bir yere sürükleyip bırakın ya da seçmek için buraya tıklayın",
+  "dropzone.active": "Dosyaları veya klasörleri buraya bırakın",
+  "dropzone.chooseFolder": "Klasör seç",
+  "dropzone.uploadFolder": "Klasör yükle",
+  "dropzone.confirmFolderOne":
+    "Bu klasörde desteklenen 1 dosya bulundu. Eklensin mi?",
+  "dropzone.confirmFolder":
+    "Bu klasörde desteklenen {count} dosya bulundu. Eklensin mi?",
   "dropzone.upload": "Dosya yükle",
   "actions.downloadAll": "Tümünü İndir (ZIP)",
   "actions.reset": "Sıfırla",

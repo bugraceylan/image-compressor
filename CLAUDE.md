@@ -8,6 +8,7 @@ Browser-only compressor for images, videos and the pictures inside Office/PDF fi
 ```bash
 npm run lint
 npm run build
+npm test
 ```
 
 ## Releasing a version

@@ -24,6 +24,7 @@ function App() {
     stripMetadata,
     filelist,
     compressProgress,
+    sourceResolution,
     awaitingStart,
     handleImageUpload,
     startCompression,
@@ -60,6 +61,7 @@ function App() {
           <ImageResolutionSlider
             value={scale}
             onResolutionChange={onResolutionChange}
+            sourceResolution={sourceResolution}
           />
           <RemoveMetadataToggle
             checked={stripMetadata}

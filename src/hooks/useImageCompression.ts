@@ -1,8 +1,59 @@
 import { filterValidFiles } from "@/lib/file-validation";
-import { processImages } from "@/lib/image-compression";
+import { processImages, readFileResolution } from "@/lib/image-compression";
 import { isVideoFile } from "@/lib/video-compression";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { CompressedImage } from "../types/image-compressor";
+import type {
+  CompressedImage,
+  SourceResolution,
+} from "../types/image-compressor";
+
+// Settings are remembered per browser (adapted from bugraceylan/image-compressor#6).
+const QUALITY_KEY = "compression-quality";
+const SCALE_KEY = "compression-scale";
+const STRIP_METADATA_KEY = "strip-metadata";
+const DEFAULT_QUALITY = 60;
+const DEFAULT_SCALE = 100;
+const DEFAULT_STRIP_METADATA = true;
+
+// Only values the sliders can produce are accepted.
+const readStoredNumber = (
+  key: string,
+  fallback: number,
+  min: number,
+  max: number,
+  step: number
+) => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw === null || raw.trim() === "") return fallback;
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) &&
+      parsed >= min &&
+      parsed <= max &&
+      (parsed - min) % step === 0
+      ? parsed
+      : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const readStoredBoolean = (key: string, fallback: boolean) => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === "true" ? true : raw === "false" ? false : fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const writeStored = (key: string, value: number | boolean) => {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // Storage blocked: the choice lasts until reload.
+  }
+};
 
 export const useImageCompression = () => {
   const [compressedImages, setCompressedImages] = useState<CompressedImage[]>(
@@ -10,9 +61,17 @@ export const useImageCompression = () => {
   );
   const [zipFile, setZipFile] = useState<Blob | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [value, setValue] = useState<number>(60);
-  const [scale, setScale] = useState<number>(100);
-  const [stripMetadata, setStripMetadata] = useState<boolean>(true);
+  const [value, setValue] = useState<number>(() =>
+    readStoredNumber(QUALITY_KEY, DEFAULT_QUALITY, 0, 100, 20)
+  );
+  const [scale, setScale] = useState<number>(() =>
+    readStoredNumber(SCALE_KEY, DEFAULT_SCALE, 10, 100, 10)
+  );
+  const [stripMetadata, setStripMetadata] = useState<boolean>(() =>
+    readStoredBoolean(STRIP_METADATA_KEY, DEFAULT_STRIP_METADATA)
+  );
+  const [sourceResolution, setSourceResolution] =
+    useState<SourceResolution | null>(null);
   const [filelist, setFilelist] = useState<FileList | File[]>([]);
   const [compressProgress, setCompressProgress] = useState<number>(0);
   // Re-encoding videos is slow, so a batch with videos waits for the Start button
@@ -36,6 +95,26 @@ export const useImageCompression = () => {
   }, []);
 
   const startCompression = () => setStarted(true);
+
+  useEffect(() => {
+    writeStored(QUALITY_KEY, value);
+    writeStored(SCALE_KEY, scale);
+    writeStored(STRIP_METADATA_KEY, stripMetadata);
+  }, [value, scale, stripMetadata]);
+
+  // A single image or video shows its size on the resolution slider.
+  useEffect(() => {
+    const files = Array.from(filelist as FileList | File[]);
+    setSourceResolution(null);
+    if (files.length !== 1) return;
+    let cancelled = false;
+    readFileResolution(files[0]).then((size) => {
+      if (!cancelled) setSourceResolution(size);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [filelist]);
 
   const onImageQualityChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setValue(parseInt(event.target.value, 10));
@@ -65,9 +144,9 @@ export const useImageCompression = () => {
   );
 
   const resetCompression = () => {
-    setValue(60);
-    setScale(100);
-    setStripMetadata(true);
+    setValue(DEFAULT_QUALITY);
+    setScale(DEFAULT_SCALE);
+    setStripMetadata(DEFAULT_STRIP_METADATA);
     setCompressProgress(0);
     setCompressedImages([]);
     setStarted(false);
@@ -130,6 +209,7 @@ export const useImageCompression = () => {
     stripMetadata,
     filelist,
     compressProgress,
+    sourceResolution,
     awaitingStart: needsStart && !started && filelist.length > 0,
     handleImageUpload,
     startCompression,

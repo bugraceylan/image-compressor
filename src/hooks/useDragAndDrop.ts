@@ -1,22 +1,23 @@
-import { filterValidFiles } from "@/lib/file-validation";
 import { useState } from "react";
 
-export const useDragAndDrop = (onFilesDropped: (files: File[]) => void) => {
+export const useDragAndDrop = (
+  onDataTransferDropped: (dataTransfer: DataTransfer) => void
+) => {
   const [isDragActive, setIsDragActive] = useState<boolean>(false);
 
-  const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+  const handleDragOver = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     if (!isDragActive) setIsDragActive(true);
   };
 
-  const handleDragEnter = (e: React.DragEvent<HTMLLabelElement>) => {
+  const handleDragEnter = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragActive(true);
   };
 
-  const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+  const handleDragLeave = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
 
@@ -26,17 +27,12 @@ export const useDragAndDrop = (onFilesDropped: (files: File[]) => void) => {
     }
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+  const handleDrop = (e: React.DragEvent<HTMLElement>) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDragActive(false);
 
-    const validFiles = filterValidFiles(e.dataTransfer.files);
-    if (validFiles.length === 0) {
-      return;
-    }
-
-    onFilesDropped(validFiles);
+    onDataTransferDropped(e.dataTransfer);
   };
 
   return {
